@@ -127,7 +127,8 @@ public class ACTester {
             ores.clear();
             BlockPos c = p.blockPosition();
             for (BlockPos pos : BlockPos.betweenClosed(c.offset(-16, -16, -16), c.offset(16, 16, 16))) {
-                if (mc.level.getBlockState(pos).is(Tags.Blocks.ORES)) ores.add(pos.immutable());
+                var state = mc.level.getBlockState(pos);
+                if (state.is(Tags.Blocks.ORES) || state.is(Blocks.ANCIENT_DEBRIS)) ores.add(pos.immutable());
             }
         }
 
@@ -187,6 +188,21 @@ public class ACTester {
         p.setXRot(p.getXRot() + (pitch - p.getXRot()) * 0.4F);
     }
 
+    // цвет подсветки для каждой руды (RRGGBB)
+    private static int color(net.minecraft.world.level.block.state.BlockState s) {
+        if (s.is(net.minecraft.tags.BlockTags.COAL_ORES)) return 0x000000;     // уголь: чёрный
+        if (s.is(net.minecraft.tags.BlockTags.IRON_ORES)) return 0x8B4513;     // железо: коричневый
+        if (s.is(net.minecraft.tags.BlockTags.GOLD_ORES)) return 0xFFFF00;     // золото: жёлтый
+        if (s.is(net.minecraft.tags.BlockTags.COPPER_ORES)) return 0xFF8000;   // медь: оранжевый
+        if (s.is(net.minecraft.tags.BlockTags.REDSTONE_ORES)) return 0xFF0000; // редстоун: красный
+        if (s.is(net.minecraft.tags.BlockTags.LAPIS_ORES)) return 0x0000FF;    // лазурит: синий
+        if (s.is(net.minecraft.tags.BlockTags.DIAMOND_ORES)) return 0x00FFFF;  // алмаз: голубой
+        if (s.is(net.minecraft.tags.BlockTags.EMERALD_ORES)) return 0x00FF00;  // изумруд: зелёный
+        if (s.is(Blocks.NETHER_QUARTZ_ORE)) return 0xFFFFFF;                   // кварц: белый
+        if (s.is(Blocks.ANCIENT_DEBRIS)) return 0xFF00FF;                      // обломки: розовый
+        return 0x808080;                                                       // другие: серый
+    }
+
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent e) {
         if (!xray || ores.isEmpty()
@@ -201,7 +217,9 @@ public class ACTester {
         BufferBuilder buf = Tesselator.getInstance().getBuilder();
         buf.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
         for (BlockPos pos : ores) {
-            LevelRenderer.renderLineBox(pose, buf, new AABB(pos), 0F, 1F, 1F, 1F);
+            int c = color(Minecraft.getInstance().level.getBlockState(pos));
+            LevelRenderer.renderLineBox(pose, buf, new AABB(pos),
+                    (c >> 16 & 255) / 255F, (c >> 8 & 255) / 255F, (c & 255) / 255F, 1F);
         }
         Tesselator.getInstance().end();
         RenderSystem.enableDepthTest();
